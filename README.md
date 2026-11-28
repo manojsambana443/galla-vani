@@ -2,6 +2,8 @@
 
 A credit book for kirana shops that you talk to instead of type into.
 
+**The name:** *galla* (గల్లా) is the cash box at a shop's counter, and *vani* (వాణి) means voice. Galla Vani is the voice of the shop counter.
+
 Built for the Scaler x Wispr "India Runs on Voice" hackathon (theme: livelihoods and small business).
 
 ## Why

@@ -41,7 +41,7 @@ const UI = {
     noVoice: 'इस डिवाइस में हिंदी आवाज़ नहीं है, इसलिए जवाब सिर्फ़ स्क्रीन पर दिख रहा है।',
   },
   en: {
-    tagline: 'Speak your credit book', tap: 'Tap and speak', listening: 'Listening... speak now',
+    tagline: 'Galla = cash box, Vani = voice. Speak your credit book.', tap: 'Tap and speak', listening: 'Listening... speak now',
     typeHere: 'Or type here', send: 'Send', examples: 'Try saying', customers: 'Customers',
     history: 'Recent entries', top: 'Who owes most', summary: "Today's summary", reset: 'Reset demo data',
     confirm: 'Yes, save', cancel: 'No', overdue: 'Overdue', daysAgo: (d) => (d === 0 ? 'Paid today' : `Last paid ${d} day${d === 1 ? '' : 's'} ago`),
