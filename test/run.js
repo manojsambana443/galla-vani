@@ -314,6 +314,19 @@ test('"she is already in the list" switches to the real customer', () => {
   assert.strictEqual(s.customers.find((c) => c.id === 'c3').balance, 380);
 });
 
+// Many ways of saying yes / no
+for (const [word, yes] of [['అవ్ను', true], ['అవునండి', true], ['ఓకే', true], ['సరేనండి', true], ['సేవ్ చెయ్', true], ['avnu', true], ['ok save it', true],
+  ['హాఁ', true], ['ठीक है', true], ['వద్దండి', false], ['కాదండి', false], ['సేవ్ చేయకు', false], ['dont save', false], ['रुको', false]]) {
+  test(`yes/no: ${word}`, () => {
+    const db = E.createDb();
+    E.say(db, 'Lakshmi took 100 on credit', 'te');
+    E.say(db, word, 'te');
+    const s = E.snapshot(db, 'te');
+    assert.strictEqual(s.customers.find((c) => c.id === 'c3').balance, yes ? 580 : 480);
+    assert.strictEqual(s.awaiting, null);
+  });
+}
+
 // Optional AI helper, with a stand-in AI (no real key needed for tests)
 const AI = require('../src/ai');
 const server = require('../server');

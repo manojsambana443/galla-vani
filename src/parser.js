@@ -161,8 +161,14 @@ const CURRENCY = list('₹ rs rupees rupee rupaye rupaiye inr రూపాయ �
 const BALANCE_CUES = list('owes owe owed already pending balance remaining old previous earlier baaki baki బాకీ ఇప్పటికే పాత పెండింగ్ बाकी बकाया पहले पुराना');
 const STOP = list('on for credit udhaar udhar khata appu write put add అప్పు to took taken he she they already owes and at in with today yesterday now from of the a ki ke ko ne se pe par hai ఉద్దెర ఉదార్ ఉద్దర ఖాతా రాసుకో రాసుకోండి రాయి రాయండి రాసెయ్ రాయ్ కట్ట కట్టా తీసుకున తీసుకుం తీసుకెళ్ తీసుకొన కొన్న కొనుక్కు ఇచ్చ కి ఈరోజు ఇవాళ బాకీ ఇప్పటికే उधार खाता में पर लिया लिए ले पहले से बाकी है ने को दिए दिया के आज लिखो लिख डालो जमा');
 const CONNECTORS = list('के का की of');
-const YES = list('yes yeah yep ok okay correct confirm right sure save haan han ji theek sahi avunu అవును అవున్ సరే సరి హా हाँ हां हा ठीक सही जी');
-const NO = list('no nope nahi nahin cancel stop wrong vaddu kadu వద్దు కాదు లేదు నో రద్దు नहीं नही ना मत रद्द');
+// Ways people say yes / no, including how speech recognition tends to spell them
+// (అవ్ను, avnu, ఓకే). "Save it" style answers count as yes.
+const YES = list('yes yeah yep yup ok okay okk correct confirm right sure save done haan han haa ha ji theek sahi avunu avnu avnuu avuna avunandi sare sari okay ' +
+  'అవును అవున్ అవ్ను అవను అవునండి అవున్నా సరే సరి సరేనండి హా హాఁ ఓకే ఓకె కరెక్ట్ కరెక్టే రైట్ ఎస్ యెస్ అలాగే పర్లేదు సేవ్ పెట్టు పెట్టేయ్ రాసెయ్ రాసేయ్ రాయి ' +
+  'हाँ हां हा हाँजी ठीक सही जी ओके सेव डाल');
+const NO = list('no nope nah dont cancel stop wrong vaddu vaddhu kadu kaadu ledu nahi nahin nako ' +
+  'వద్దు వద్దండి కాదు కాదండి లేదు నో రద్దు ఆపు ఆగు చేయకు చెయ్యకు రాయకు పెట్టకు సేవ్‌చేయకు తప్పు క్యాన్సిల్ ' +
+  'नहीं नही ना मत रद्द रुको गलत');
 
 const near = (tokens, a, b, words) => {
   for (let i = Math.max(0, a); i <= Math.min(tokens.length - 1, b); i++) {
