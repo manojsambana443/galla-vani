@@ -314,6 +314,54 @@ test('"she is already in the list" switches to the real customer', () => {
   assert.strictEqual(s.customers.find((c) => c.id === 'c3').balance, 380);
 });
 
+// Bugs found while preparing the AI tests
+test('"ఈ రోజు ... ఖాతాలో" never makes a customer called రోజు', () => {
+  const db = E.createDb();
+  const r = E.say(db, 'ఈ రోజు మొత్తం ఎంత అమ్మాను ఖాతాలో', 'te');
+  assert.ok(!r.reply.includes('రోజు లిస్ట్‌లో'), r.reply);
+  assert.notStrictEqual(E.snapshot(db, 'te').awaiting, 'newcustomer');
+});
+test('"కొత్తవాడే, యాడ్ చేసేయ్" adds Sekhar, not a customer called చేసేయ్', () => {
+  const db = E.createDb();
+  E.say(db, 'శేఖర్ ఒక ఆయిల్ పాకెట్ తీసుకున్నాడు', 'te');
+  E.say(db, 'కొత్తవాడే, యాడ్ చేసేయ్', 'te');
+  const s = E.snapshot(db, 'te');
+  assert.ok(s.customers.some((c) => c.label === 'శేఖర్'));
+  assert.ok(!s.customers.some((c) => c.label.includes('చేసేయ్')));
+  assert.strictEqual(s.awaiting, 'amount');
+});
+test('"ఒక్కోటి నలభై ఐదు" for 2 packets is 90', () => {
+  const db = E.createDb();
+  E.say(db, 'Ramesh took 2 oil packets on credit, he already owes 150', 'te');
+  E.say(db, 'yes', 'te');
+  E.say(db, 'ఒక్కోటి నలభై ఐదు', 'te');
+  assert.strictEqual(E.snapshot(db, 'te').pending.amount, 90);
+});
+test('A payment with no amount asks how much was paid', () => {
+  const r = E.say(E.createDb(), 'రమేష్ టైలర్ పాత బాకీ లో సగం కట్టాడు', 'te');
+  assert.ok(r.reply.includes('ఎంత కట్టారు'), r.reply);
+});
+
+test('"ఫాతిమా ఖాతా క్లియర్ చేసింది" is a payment of her whole balance', () => {
+  const db = E.createDb();
+  E.say(db, 'ఫాతిమా ఖాతా క్లియర్ చేసింది', 'te');
+  const s = E.snapshot(db, 'te');
+  assert.strictEqual(s.pending.kind, 'payment');
+  assert.strictEqual(s.pending.amount, 950);
+  assert.strictEqual(s.pending.newBalance, 0);
+});
+test('"ఫాతిమా దగ్గర నుంచి 500 వచ్చాయి" is a payment', () => {
+  const db = E.createDb();
+  E.say(db, 'ఫాతిమా దగ్గర నుంచి 500 వచ్చాయి', 'te');
+  assert.strictEqual(E.snapshot(db, 'te').pending.kind, 'payment');
+});
+
+test('"లక్ష్మి ఖాతాలో వంద తగ్గించు" reduces the balance', () => {
+  const db = E.createDb();
+  E.say(db, 'లక్ష్మి ఖాతాలో వంద తగ్గించు', 'te');
+  assert.strictEqual(E.snapshot(db, 'te').pending.newBalance, 380);
+});
+
 // Many ways of saying yes / no
 for (const [word, yes] of [['అవ్ను', true], ['అవునండి', true], ['ఓకే', true], ['సరేనండి', true], ['సేవ్ చెయ్', true], ['avnu', true], ['ok save it', true],
   ['హాఁ', true], ['ठीक है', true], ['వద్దండి', false], ['కాదండి', false], ['సేవ్ చేయకు', false], ['dont save', false], ['रुको', false]]) {
@@ -351,9 +399,9 @@ atest('AI is not called when the rules understand', async () => {
   assert.ok(!r.aiText);
 });
 atest('AI rewrites a sentence the rules miss; still needs yes to save', async () => {
-  fakeAI({ 'లక్ష్మమ్మ ఇవాళ వంద తీర్చేసింది': 'Lakshmi paid 100 rupees' });
+  fakeAI({ 'లక్ష్మమ్మ నుంచి ఇవాళ వంద': 'Lakshmi paid 100 rupees' });
   const db = server.resetDb();
-  const r = await server.sayWithHelp('లక్ష్మమ్మ ఇవాళ వంద తీర్చేసింది', 'te');
+  const r = await server.sayWithHelp('లక్ష్మమ్మ నుంచి ఇవాళ వంద', 'te');
   assert.strictEqual(r.aiText, 'Lakshmi paid 100 rupees');
   assert.strictEqual(E.snapshot(db, 'te').awaiting, 'confirm');
   assert.strictEqual(E.snapshot(db, 'te').customers.find((c) => c.id === 'c3').balance, 480, 'not saved yet');

@@ -127,8 +127,9 @@ const W = {
   history: P.list('history entries statement లెక్క లెక్కలు చరిత్ర హిస్టరీ इतिहास हिस्ट्री'),
   remind: P.list('remind reminder రిమైండర్ గుర్తుచేయి याद रिमाइंडर'),
   ask: P.list('ఎంత कितना kitna balance बैलेंस బ్యాలెన్స్'),
-  payStrong: P.list('paid pay payment returned settled చెల్లించ కట్టా కట్టి జమ चुका चुकाए जमा भुगतान'),
-  payWeak: P.list('gave given ఇచ్చ दिए दिया दी'),
+  payStrong: P.list('paid pay payment returned settled చెల్లించ కట్టా కట్టి జమ चुका चुकाए जमा भुगतान cleared clear settled settle క్లియర్ తీర్చ తీర్చేసి తీర్చేశ साफ चुकता reduce minus deduct తగ్గించు తగ్గించండి తీసెయ్యి కम घटाओ'),
+  payWeak: P.list('gave given ఇచ్చ दिए दिया दी received got వచ్చాయి వచ్చింది వచ్చాయ్ మిలా मिले मिला आए'),
+  full: P.list('full fully whole all cleared clear settled పూర్తి పూర్తిగా మొత్తం క్లియర్ తీర్చ पूरा पूरे साफ चुकता'),
   creditStrong: P.list('credit udhaar udhar khata appu account write put అప్పు ఉద్దెర ఉదార్ ఉద్దర ఖాతా రాసుకో రాసుకోండి రాయి రాయండి రాసెయ్ उधार खाता लिखो लिख डालो'),
   creditWeak: P.list('took taken bought take తీసుకున తీసుకుం తీసుకెళ్ తీసుకొన కొన్న కొనుక్కు लिया लिए ले खरीदा'),
 };
@@ -243,9 +244,10 @@ function advance(db, lang) {
     const age = customerAge(db, c);
     return reply(db, l.balance(lbl(c, lang), c.balance, age.paid ? age.days : null));
   }
+  if (p.kind === 'payment' && p.fullPay && !(p.amount > 0) && c.balance > 0) p.amount = c.balance;
   if ((p.kind === 'credit' || p.kind === 'payment') && !(p.amount > 0)) {
     s.awaiting = 'amount';
-    return reply(db, l.askAmount(lbl(c, lang), p.items));
+    return reply(db, p.kind === 'payment' ? l.askPaid(lbl(c, lang)) : l.askAmount(lbl(c, lang), p.items));
   }
   return askConfirm(db, lang);
 }
@@ -291,7 +293,7 @@ function pickCandidate(db, t) {
 }
 
 // Small words that are never a name.
-const FILLER = P.list('a an the please plz is was his her name called naam ని ను కి కు చేయి చేయండి చెయ్ చేయ్ చేసి చేయ్యి చెయ్యి చేయు కావాలి గారు పేరు పేరూ అనే అని దయచేసి ప్లీజ్ ने को का की के जी करो करें कीजिए नाम है');
+const FILLER = P.list('a an the please plz is was his her name called naam my our today total how much ఈ ఆ ఈరోజు రోజు ఇవాళ మొత్తం ఎంత ఎంతో మన మా నా అక్క అన్న అమ్మ బాబు ఈయన ఆయన ఆమె వాడు ఆవిడ ఇంకో ఇంకా అమ్మాను అమ్మా కొత్తవాడు కొత్తవాడే కొత్తది చేసేయ్ చేసెయ్ ఆడ్ యాడ్ आज कुल कितना मेरा हमारा ని ను కి కు చేయి చేయండి చెయ్ చేయ్ చేసి చేయ్యి చెయ్యి చేయు కావాలి గారు పేరు పేరూ అనే అని దయచేసి ప్లీజ్ ने को का की के जी करो करें कीजिए नाम है');
 
 // Guesses the customer's name from a sentence when it is not in the list yet.
 // In Telugu, Hindi and English the person usually comes first: "ఉష ఒక ఆయిల్ ప్యాకెట్ తీసుకుంది".
@@ -316,6 +318,14 @@ function nameAliases(name) {
   if (/[ఀ-౿]/.test(name)) { out.add(name.replace(/ా$/, '')); if (!/[ాిీుూెేైొోౌ్]$/.test(name)) out.add(`${name}ా`); }
   if (/[ऀ-ॿ]/.test(name)) { out.add(name.replace(/ा$/, '')); if (!/[ािीुूेैोौ्]$/.test(name)) out.add(`${name}ा`); }
   return [...out].filter((x) => x.length > 1);
+}
+
+// "45 each" / "ఒక్కోటి 45" / "एक का 45" for "2 oil packets" means 90.
+const EACH = P.list('each per apiece ఒక్కోటి ఒక్కొక్కటి ఒక్కొక్కదానికి ఒకదానికి ఒక్కోదానికి ఒక్కో प्रति हर');
+function perItem(t, amount, items) {
+  const qty = Number(String(items || '').split(' ')[0]);
+  const each = P.hasWord(t, EACH) || P.hasPhrase(t, ['एक का', 'ek ka']);
+  return each && qty > 1 && qty <= 50 ? amount * qty : amount;
 }
 
 // Removes grammar endings from a spoken new name: దీపికను -> దీపిక, దీపికాని -> దీపికా,
@@ -401,6 +411,7 @@ function startFresh(db, t, lang) {
     amount: money ? ex.amount : null,
     items: intent === 'credit' ? ex.items : '',
     hint: ex.hint,
+    fullPay: intent === 'payment' && ex.amount == null && P.hasWord(t, W.full),
     customerId: found.list.length === 1 ? found.list[0].id : null,
     candidates: found.list.map((c) => c.id),
     suggestedId: found.suggested,
@@ -440,7 +451,7 @@ function say(db, text, lang) {
   if (s.awaiting === 'amount') {
     if (P.isNo(t)) return cancel(db, lang);
     const ex = P.extract(t);
-    if (ex.amount != null) { s.pending.amount = ex.amount; return advance(db, lang); }
+    if (ex.amount != null) { s.pending.amount = perItem(t, ex.amount, s.pending.items); return advance(db, lang); }
     return isCommand() ? fresh() : unsure(advance(db, lang));
   }
 
@@ -455,7 +466,7 @@ function say(db, text, lang) {
       if (ex.amount != null && !(s.pending.amount > 0)) s.pending.amount = ex.amount;
       return advance(db, lang);
     }
-    if (P.isYes(t) && !P.isNo(t)) {
+    if ((P.isYes(t) || P.hasWord(t, W.addVerb)) && !P.isNo(t)) {
       const ex = P.extract(t); // "yes, 60 rupees" also gives the price
       if (ex.amount != null && !(s.pending.amount > 0)) s.pending.amount = ex.amount;
       return addPendingCustomer(db, lang);
