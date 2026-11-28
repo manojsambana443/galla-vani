@@ -8,6 +8,8 @@ Built for the Scaler x Wispr "India Runs on Voice" hackathon (theme: livelihoods
 
 **Demo video:** https://youtu.be/YaGQrVLPS2I
 
+**Try it live:** https://galla-vani.onrender.com (best in Microsoft Edge. It runs on a free server that sleeps when idle, so the first load can take up to a minute.)
+
 ## Why
 
 A lot of kirana shops still run credit (అప్పు / udhaar) out of a notebook. The problem isn't that shopkeepers can't use a phone. It's timing. A customer says "write it in my account" while three other people are waiting, the shopkeeper nods, and the entry happens later, or not at all. At the end of the month the numbers don't match and someone gets upset.
