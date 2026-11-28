@@ -8,7 +8,7 @@ Built for the Scaler x Wispr "India Runs on Voice" hackathon (theme: livelihoods
 
 **Demo video:** https://youtu.be/YaGQrVLPS2I
 
-**Try it live:** https://galla-vani.onrender.com (best in Microsoft Edge. It runs on a free server that sleeps when idle, so the first load can take up to a minute.)
+**Try it live:** https://galla-vani.onrender.com (best in Microsoft Edge. The optional AI helper is switched on there. It runs on a free server that sleeps when idle, so the first load can take up to a minute.)
 
 ## Why
 
