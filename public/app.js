@@ -146,7 +146,8 @@ function speak(text, expectAnswer) {
     const tryListen = () => {
       if (mine !== speakId) return;
       const busy = 'speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
-      if (busy && waited < 15000) { waited += 150; setTimeout(tryListen, 150); return; }
+      const maxWait = Math.min(15000, 2500 + String(text).length * 90);
+      if (busy && waited < maxWait) { waited += 150; setTimeout(tryListen, 150); return; }
       setTimeout(() => { if (mine === speakId) startListening(true); }, 250);
     };
     tryListen();
@@ -219,42 +220,36 @@ if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 }
 
+// Stops the current listening session and uses what was heard so far.
+let stopListening = null;
+
 function startListening(auto) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { note(T().noSR); $('typeBox').focus(); return; }
-  if (listening) { recognition && recognition.stop(); return; }
+  // Tapping the mic while it is listening means "I'm done, use what you heard".
+  if (listening) { if (stopListening) stopListening(); return; }
   if (!auto && 'speechSynthesis' in window) { speakId++; window.speechSynthesis.cancel(); }
   if (!auto) autoListen = false;
   const quietOk = auto;
-  recognition = new SR();
-  recognition.lang = LANGS[lang].stt;
-  recognition.interimResults = true;
-  recognition.maxAlternatives = 1;
+  const rec = new SR();
+  recognition = rec;
+  rec.lang = LANGS[lang].stt;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
   let finalText = '';
   let lastInterim = '';
   let failed = false;
-  let silenceTimer = null;
-  recognition.onstart = () => { listening = true; renderMic(); };
-  recognition.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-      else interim += e.results[i][0].transcript;
-    }
-    lastInterim = interim;
-    $('live').textContent = finalText || interim;
-    // Some browsers wait a long silence before finishing. Once the words stop
-    // changing for a moment, stop listening and use them.
-    clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(() => { try { recognition.stop(); } catch (err) { /* already stopped */ } }, 1200);
-  };
-  recognition.onerror = (e) => {
-    failed = true;
-    if (quietOk && (e.error === 'no-speech' || e.error === 'aborted')) return; // silence after a reply is fine
-    note(e.error === 'not-allowed' ? T().noSR : T().srError);
-  };
-  recognition.onend = () => {
-    clearTimeout(silenceTimer);
+  let done = false;
+  let heardSomething = false;
+  const timers = [];
+  const later = (ms, fn) => { timers.push(setTimeout(fn, ms)); };
+
+  // Ends the session once, whichever comes first: the browser, a timer or a tap.
+  const finish = () => {
+    if (done) return;
+    done = true;
+    timers.forEach(clearTimeout);
+    if (stopListening === stopNow) stopListening = null;
     if (!finalText.trim() && lastInterim.trim()) finalText = lastInterim;
     listening = false;
     renderMic();
@@ -262,7 +257,46 @@ function startListening(auto) {
     if (finalText.trim()) send(finalText, true);
     else if (!failed && !quietOk) note(T().srError);
   };
-  try { recognition.start(); } catch (e) { note(T().srError); }
+  // Some browsers (Edge especially) keep listening long after you stop talking,
+  // or take a long time to hand back the words. Ask nicely, then don't wait.
+  let stopping = false;
+  const stopNow = () => {
+    if (done || stopping) return;
+    stopping = true;
+    try { rec.stop(); } catch (err) { /* already stopped */ }
+    later(1500, () => { if (!done) { try { rec.abort(); } catch (err) { /* ignore */ } finish(); } });
+  };
+  stopListening = stopNow;
+
+  rec.onstart = () => { listening = true; renderMic(); };
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    lastInterim = interim;
+    $('live').textContent = finalText || interim;
+    if (!heardSomething) {
+      heardSomething = true;
+      later(8000, stopNow); // nobody says one entry for longer than this
+    }
+    // Once the words stop changing for a moment, stop and use them.
+    if (silenceTimer) clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(stopNow, 1200);
+    timers.push(silenceTimer);
+  };
+  let silenceTimer = null;
+  rec.onspeechend = () => later(300, stopNow);
+  rec.onerror = (e) => {
+    failed = true;
+    if (quietOk && (e.error === 'no-speech' || e.error === 'aborted')) return; // silence after a reply is fine
+    if (e.error === 'aborted') return;
+    note(e.error === 'not-allowed' ? T().noSR : T().srError);
+  };
+  rec.onend = finish;
+  later(10000, () => { if (!heardSomething) stopNow(); }); // heard nothing at all
+  try { rec.start(); } catch (e) { failed = true; note(T().srError); finish(); }
 }
 
 // ---------- drawing ----------
