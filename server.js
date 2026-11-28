@@ -11,7 +11,29 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const LANGS = ['te', 'hi', 'en'];
 
-let db = engine.createDb();
+// Each visitor gets their own ledger, so people trying the live link at the
+// same time don't see or change each other's entries. Kept in memory only.
+const sessions = new Map(); // id -> { db, seen }
+const IDLE_MS = 3 * 60 * 60 * 1000;
+const MAX_SESSIONS = 1000;
+
+function sessionId(req) {
+  const id = String(req.headers['x-session'] || '');
+  return /^[A-Za-z0-9_-]{8,64}$/.test(id) ? id : 'default';
+}
+
+function dbFor(id) {
+  const now = Date.now();
+  for (const [key, s] of sessions) if (now - s.seen > IDLE_MS) sessions.delete(key);
+  let s = sessions.get(id);
+  if (!s) {
+    if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value); // drop the oldest
+    s = { db: engine.createDb(), seen: now };
+    sessions.set(id, s);
+  }
+  s.seen = now;
+  return s.db;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -43,11 +65,12 @@ function readBody(req) {
 }
 
 const pickLang = (x) => (LANGS.includes(x) ? x : 'en');
-const withState = (out, lang) => ({ ...out, state: engine.snapshot(db, lang) });
+const withState = (db, out, lang) => ({ ...out, state: engine.snapshot(db, lang) });
 
 // Rules first. Only if they did not understand, and an AI key is set, ask the AI
 // to rewrite the sentence into a simple command, then run that through the rules.
-async function sayWithHelp(text, lang) {
+async function sayWithHelp(text, lang, id = 'default') {
+  const db = dbFor(id);
   const before = JSON.stringify(db.session);
   const first = engine.say(db, text, lang);
   if (first.understood !== false || !ai.provider()) return first;
@@ -60,6 +83,8 @@ async function sayWithHelp(text, lang) {
 }
 
 async function handleApi(req, res, pathname) {
+  const id = sessionId(req);
+  const db = dbFor(id);
   if (req.method === 'GET' && pathname === '/api/health') return sendJson(res, 200, { ok: true, ai: ai.provider() });
   if (req.method === 'GET' && pathname === '/api/state') {
     const lang = pickLang(new URL(req.url, 'http://localhost').searchParams.get('lang'));
@@ -71,16 +96,18 @@ async function handleApi(req, res, pathname) {
   const lang = pickLang(body.lang);
   switch (pathname) {
     case '/api/say':
-      return sendJson(res, 200, withState(await sayWithHelp(String(body.text || '').slice(0, 500), lang), lang));
+      return sendJson(res, 200, withState(db, await sayWithHelp(String(body.text || '').slice(0, 500), lang, id), lang));
     case '/api/confirm':
-      return sendJson(res, 200, withState(engine.confirm(db, Boolean(body.yes), lang), lang));
+      return sendJson(res, 200, withState(db, engine.confirm(db, Boolean(body.yes), lang), lang));
     case '/api/choose':
-      return sendJson(res, 200, withState(engine.choose(db, String(body.customerId || ''), lang), lang));
+      return sendJson(res, 200, withState(db, engine.choose(db, String(body.customerId || ''), lang), lang));
     case '/api/reminder':
       return sendJson(res, 200, engine.reminder(db, String(body.customerId || '')));
-    case '/api/reset':
-      db = engine.createDb();
-      return sendJson(res, 200, withState({ reply: null }, lang));
+    case '/api/reset': {
+      const fresh = engine.createDb();
+      sessions.set(id, { db: fresh, seen: Date.now() });
+      return sendJson(res, 200, withState(fresh, { reply: null }, lang));
+    }
     default:
       return sendJson(res, 404, { error: 'Not found' });
   }
@@ -113,4 +140,4 @@ if (require.main === module) {
 
 module.exports = server;
 module.exports.sayWithHelp = sayWithHelp;
-module.exports.resetDb = () => { db = engine.createDb(); return db; };
+module.exports.resetDb = (id = 'default') => { const fresh = engine.createDb(); sessions.set(id, { db: fresh, seen: Date.now() }); return fresh; };

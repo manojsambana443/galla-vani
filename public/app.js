@@ -80,10 +80,19 @@ let autoListen = false; // mic reopened by the app itself, not by a tap
 let recognition = null;
 const T = () => UI[lang];
 
+// A private id for this browser, so each visitor gets their own demo ledger.
+let sessionKey = '';
+try { sessionKey = localStorage.getItem('gv-session') || ''; } catch (e) { /* storage may be blocked */ }
+if (!/^[A-Za-z0-9_-]{8,64}$/.test(sessionKey)) {
+  sessionKey = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `s${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '');
+  try { localStorage.setItem('gv-session', sessionKey); } catch (e) { /* keep it for this visit only */ }
+}
+
 async function api(path, body) {
+  const headers = { 'X-Session': sessionKey };
   const res = await fetch(`/api/${path}`, body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : undefined);
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  } : { headers });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return res.json();
 }
