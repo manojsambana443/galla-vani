@@ -1,0 +1,14 @@
+{
+  "name": "galla-vani",
+  "version": "0.1.0",
+  "description": "Voice-first credit ledger for kirana shopkeepers. Speak in Telugu, Hindi or English.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

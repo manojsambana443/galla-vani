@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galla Vani · voice credit ledger</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f5c4a'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif'>₹</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">₹</div>
+      <div>
+        <h1>Galla Vani</h1>
+        <p id="tagline"></p>
+      </div>
+    </div>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="te">తెలుగు</button>
+      <button data-lang="hi">हिन्दी</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col">
+      <div id="pendingCard" class="card pending" hidden></div>
+      <div class="card talk">
+        <div id="log" class="log" aria-live="polite"></div>
+        <div id="live" class="live"></div>
+        <div class="micwrap">
+          <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <button id="mic" class="mic" aria-label="Speak">
+            <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
+          </button>
+          <div id="micLabel" class="miclabel"></div>
+        </div>
+        <div id="note" class="note" hidden></div>
+        <form id="typeForm" class="typerow">
+          <input id="typeBox" autocomplete="off">
+          <button id="sendBtn" type="submit"></button>
+        </form>
+        <div id="aiStatus" class="aistatus"></div>
+      </div>
+
+      <div id="panelCard" class="card panel" hidden></div>
+
+      <div class="card">
+        <h2 id="examplesTitle"></h2>
+        <div id="chips" class="chips"></div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="hero">
+        <div class="hero-main">
+          <span id="sOutL"></span>
+          <b id="sOut"></b>
+          <small id="sCount"></small>
+        </div>
+        <div class="hero-mini">
+          <div><span id="sCreditL"></span><b id="sCredit"></b></div>
+          <div><span id="sPaidL"></span><b id="sPaid"></b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardhead">
+          <h2 id="customersTitle"></h2>
+          <button id="topBtn" class="ghost"></button>
+        </div>
+        <ul id="customers" class="customers"></ul>
+      </div>
+
+      <div class="card">
+        <div class="cardhead">
+          <h2 id="historyTitle"></h2>
+          <button id="summaryBtn" class="ghost"></button>
+        </div>
+        <ul id="entries" class="entries"></ul>
+      </div>
+
+      <button id="resetBtn" class="reset"></button>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
