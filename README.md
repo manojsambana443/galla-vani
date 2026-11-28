@@ -6,6 +6,8 @@ A credit book for kirana shops that you talk to instead of type into.
 
 Built for the Scaler x Wispr "India Runs on Voice" hackathon (theme: livelihoods and small business).
 
+**Demo video:** https://youtu.be/YaGQrVLPS2I
+
 ## Why
 
 A lot of kirana shops still run credit (అప్పు / udhaar) out of a notebook. The problem isn't that shopkeepers can't use a phone. It's timing. A customer says "write it in my account" while three other people are waiting, the shopkeeper nods, and the entry happens later, or not at all. At the end of the month the numbers don't match and someone gets upset.
