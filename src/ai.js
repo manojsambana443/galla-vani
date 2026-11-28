@@ -65,8 +65,24 @@ async function post(url, headers, body) {
   }
 }
 
+// Google retires model names over time. If it says a model is gone and names
+// a replacement, remember that one and use it from then on.
+let geminiModel = null;
+const DEFAULT_GEMINI = 'gemini-3.8-flash';
+
 async function callGemini(system, user) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = geminiModel || process.env.GEMINI_MODEL || DEFAULT_GEMINI;
+  try {
+    return await askGemini(model, system, user);
+  } catch (err) {
+    const next = (String(err.message).match(/use models\/([A-Za-z0-9._-]+)/) || [])[1];
+    if (!next || next === model) throw err;
+    geminiModel = next;
+    return askGemini(next, system, user);
+  }
+}
+
+async function askGemini(model, system, user) {
   const data = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     { 'x-goog-api-key': process.env.GEMINI_API_KEY },
     { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0 } });
