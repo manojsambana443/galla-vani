@@ -6,7 +6,7 @@ A credit book for kirana shops that you talk to instead of type into.
 
 Built for the Scaler x Wispr "India Runs on Voice" hackathon (theme: livelihoods and small business).
 
-**Demo video:** https://youtu.be/YaGQrVLPS2I
+**Demo video:** https://youtu.be/b8dG0PwbpM8
 
 **Try it live:** https://galla-vani.onrender.com (best in Microsoft Edge. The optional AI helper is switched on there. It runs on a free server that sleeps when idle, so the first load can take up to a minute.)
 
