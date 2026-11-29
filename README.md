@@ -77,6 +77,22 @@ npm start
 npm test
 ```
 
+## Environment variables
+
+All optional. The app starts and works with none of them set and no `.env` file. They're listed with placeholders in `.env.example`.
+
+| Variable | What it does | Default |
+|---|---|---|
+| `HOST_PORT` | Port on your machine that Docker maps to the app | `3001` |
+| `PORT` | Port the server listens on inside the container (hosts like Render set this) | `3000` |
+| `GEMINI_API_KEY` | Turns on the optional AI helper using Google Gemini | not set (AI helper off) |
+| `GEMINI_MODEL` | Gemini model to use | `gemini-3.8-flash` |
+| `OPENAI_API_KEY` | Turns on the AI helper using OpenAI or any OpenAI-compatible service | not set |
+| `OPENAI_BASE_URL` | Endpoint for an OpenAI-compatible service | `https://api.openai.com/v1` |
+| `OPENAI_MODEL` | Model to use with that service | `gpt-4o-mini` |
+
+Never commit real keys. Put them in a local `.env` (ignored by git) or in your host's settings.
+
 ## Browser notes
 
 - **Edge on Windows** is the best experience. It can both hear and speak Telugu.
@@ -86,7 +102,7 @@ npm test
 
 ## Tests
 
-`npm test` runs 111 checks: number words in three languages, name spellings, about 40 real ways of saying entries and questions, full conversations step by step, and the AI helper with a stand-in model (so no key is needed to run them).
+`npm test` runs 132 checks: number words in three languages, name spellings, dozens of real ways of saying entries, questions, yes and no, full conversations step by step, and the AI helper with a stand-in model (so no key is needed to run them).
 
 ## Known limits
 
